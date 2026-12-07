@@ -88,6 +88,9 @@ function switchTab(tabId) {
     navMenu.classList.remove('mobile-open');
     if (toggleBtn) toggleBtn.classList.remove('open');
   }
+  if (tabId === 'sheets') {
+    requestAnimationFrame(() => updateSheetTabSlider(activeInspectorSheet));
+  }
 }
 
 function toggleMobileNavMenu(event) {
@@ -647,10 +650,37 @@ function renderDailyReportPreview(reportData) {
   )}</pre>`;
 }
 
+function updateSheetTabSlider(sheetName) {
+  const bar = document.getElementById('sheetTabsBar');
+  const slider = document.getElementById('sheetTabSlider');
+  if (!bar || !slider) return;
+  const activeBtn = bar.querySelector(`.sheet-tab-btn[data-sheet="${sheetName}"]`) || bar.querySelector('.sheet-tab-btn.active');
+  if (!activeBtn || activeBtn.offsetWidth === 0) return;
+
+  slider.style.width = `${activeBtn.offsetWidth}px`;
+  slider.style.height = `${activeBtn.offsetHeight}px`;
+  slider.style.transform = `translate(${activeBtn.offsetLeft}px, ${activeBtn.offsetTop}px)`;
+  slider.style.opacity = '1';
+}
+
+window.addEventListener('resize', () => {
+  updateSheetTabSlider(activeInspectorSheet);
+});
+
 function renderSheetInspector(sheetName) {
   if (!appState) return;
+  const sheetChanged = activeInspectorSheet !== sheetName;
   activeInspectorSheet = sheetName;
-  document.getElementById('activeSheetTitle').textContent = `Google Sheet Tab: ${sheetName}`;
+
+  // Move active highlight & sliding cyan glow pill to the selected sheet tab
+  const buttons = document.querySelectorAll('#sheetTabsBar .sheet-tab-btn');
+  buttons.forEach((btn) => {
+    btn.classList.toggle('active', btn.getAttribute('data-sheet') === sheetName);
+  });
+  requestAnimationFrame(() => updateSheetTabSlider(sheetName));
+
+  const titleEl = document.getElementById('activeSheetTitle');
+  titleEl.textContent = `Google Sheet Tab: ${sheetName}`;
   document.getElementById('downloadSheetCsvLink').href = `/api/sheets/csv/${sheetName}.csv`;
 
   const headers = appState.schemas[sheetName] || [];
@@ -668,6 +698,20 @@ function renderSheetInspector(sheetName) {
           .join('')}</tr>`
     )
     .join('');
+
+  if (sheetChanged) {
+    const tableEl = document.getElementById('sheetInspectorTable');
+    if (tableEl) {
+      tableEl.classList.remove('sheet-animate-in');
+      void tableEl.offsetWidth; // trigger CSS reflow for smooth replay
+      tableEl.classList.add('sheet-animate-in');
+    }
+    if (titleEl) {
+      titleEl.classList.remove('sheet-animate-in');
+      void titleEl.offsetWidth;
+      titleEl.classList.add('sheet-animate-in');
+    }
+  }
 }
 
 function renderAuditLogs(logs) {

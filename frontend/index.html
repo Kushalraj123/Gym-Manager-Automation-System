@@ -8,7 +8,7 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=3" />
   <link rel="shortcut icon" type="image/svg+xml" href="/favicon.svg?v=3" />
   <link rel="apple-touch-icon" href="/favicon.svg?v=3" />
-  <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="/styles.css?v=2" />
 </head>
 
 <body>
@@ -1086,14 +1086,16 @@
               <p class="text-muted">Inspect live rows or download ready-to-import CSV templates for your Google Sheet
               </p>
             </div>
-            <div class="sheet-tabs-bar">
-              <button class="btn btn-sm btn-primary" onclick="renderSheetInspector('Members')">Sheet 1: Members</button>
-              <button class="btn btn-sm btn-secondary" onclick="renderSheetInspector('Payments')">Sheet 2:
-                Payments</button>
-              <button class="btn btn-sm btn-secondary" onclick="renderSheetInspector('Reminder_Logs')">Sheet 3:
-                Reminder_Logs</button>
-              <button class="btn btn-sm btn-secondary" onclick="renderSheetInspector('Gym_Settings')">Sheet 4:
-                Gym_Settings</button>
+            <div class="sheet-tabs-bar" id="sheetTabsBar">
+              <div class="sheet-tab-slider" id="sheetTabSlider" aria-hidden="true"></div>
+              <button type="button" class="sheet-tab-btn active" data-sheet="Members"
+                onclick="renderSheetInspector('Members')">Sheet 1: Members</button>
+              <button type="button" class="sheet-tab-btn" data-sheet="Payments"
+                onclick="renderSheetInspector('Payments')">Sheet 2: Payments</button>
+              <button type="button" class="sheet-tab-btn" data-sheet="Reminder_Logs"
+                onclick="renderSheetInspector('Reminder_Logs')">Sheet 3: Reminder_Logs</button>
+              <button type="button" class="sheet-tab-btn" data-sheet="Gym_Settings"
+                onclick="renderSheetInspector('Gym_Settings')">Sheet 4: Gym_Settings</button>
             </div>
           </div>
 
