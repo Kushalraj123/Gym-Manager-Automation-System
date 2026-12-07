@@ -579,7 +579,7 @@
               </div>
               <span class="badge badge-active" id="ownerTrainerIdBadge">Select a Trainer</span>
             </div>
-            <form id="ownerTrainerEditForm" class="form-grid">
+            <form id="ownerTrainerEditForm" class="form-grid" onsubmit="return handleOwnerTrainerSave(event)">
               <input type="hidden" id="ownTrnId" />
               <div class="form-group">
                 <label>Trainer Full Name *</label>
@@ -636,6 +636,7 @@
               <div class="form-actions full-width">
                 <button type="submit" class="btn btn-primary" id="ownerTrainerSaveBtn">💾 Save Trainer Details</button>
                 <button type="button" class="btn btn-outline" onclick="startAddNewTrainerForm()">+ Clear for New Trainer</button>
+                <span id="ownerTrainerSaveStatus" style="font-size:12.5px;margin-left:6px;"></span>
               </div>
             </form>
           </div>
@@ -675,7 +676,7 @@
               </div>
               <span class="badge badge-expiring" id="ownerEditMemberIdBadge">Select a Member</span>
             </div>
-            <form id="ownerMemberEditForm" class="form-grid">
+            <form id="ownerMemberEditForm" class="form-grid" onsubmit="return handleOwnerMemberSave(event)">
               <input type="hidden" id="ownMemId" />
               <div class="form-group">
                 <label>Full Name *</label>
@@ -741,7 +742,8 @@
                 <input type="text" id="ownMemDiet" placeholder="e.g. High Protein (140g/day) • 2,400 kcal" />
               </div>
               <div class="form-actions full-width">
-                <button type="submit" class="btn btn-primary">💾 Save Member Changes</button>
+                <button type="submit" class="btn btn-primary" id="ownerMemberSaveBtn">💾 Save Member Changes</button>
+                <span id="ownerMemberSaveStatus" style="font-size:12.5px;margin-left:6px;"></span>
               </div>
             </form>
           </div>

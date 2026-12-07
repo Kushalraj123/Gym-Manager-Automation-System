@@ -1451,6 +1451,7 @@ function createRequestHandler() {
           `Owner updated member ${member.Name} (${memberId}) | Plan: ${member.Plan} | Expiry: ${member.Expiry_Date} | Coach: ${currentProfile.Assigned_Trainer_ID}`
         );
         saveDatabase(db);
+        await syncLocalToMongoAtlas(db).catch(() => {});
         return sendJSON(res, 200, { ok: true, member, profile: currentProfile });
       }
 
@@ -1504,6 +1505,7 @@ function createRequestHandler() {
           `${existing ? 'Updated' : 'Added'} trainer ${trainerObj.Name} (${trainerObj.Trainer_ID}) | Specialty: ${trainerObj.Specialty}`
         );
         saveDatabase(db);
+        await syncLocalToMongoAtlas(db).catch(() => {});
         return sendJSON(res, 200, {
           ok: true,
           action: existing ? 'UPDATED' : 'CREATED',
@@ -1527,6 +1529,7 @@ function createRequestHandler() {
         }
         appendAuditLog(db, 'Owner Member Delete', 'SUCCESS', `Removed member ${removed.Name} (${memberId})`);
         saveDatabase(db);
+        await syncLocalToMongoAtlas(db).catch(() => {});
         return sendJSON(res, 200, { ok: true, deletedMemberId: memberId });
       }
 
@@ -1559,6 +1562,7 @@ function createRequestHandler() {
           `Removed trainer ${removed.Name} (${trainerId}); reassigned members to ${fallbackTrainerId}`
         );
         saveDatabase(db);
+        await syncLocalToMongoAtlas(db).catch(() => {});
         return sendJSON(res, 200, { ok: true, deletedTrainerId: trainerId, fallbackTrainerId });
       }
 

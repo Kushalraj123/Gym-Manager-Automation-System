@@ -494,85 +494,9 @@ function setupForms() {
     });
   }
 
-  // Owner Save/Edit Trainer Form Submit
-  const ownerTrainerForm = document.getElementById('ownerTrainerEditForm');
-  if (ownerTrainerForm) {
-    ownerTrainerForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const payload = {
-        Trainer_ID: document.getElementById('ownTrnId').value.trim(),
-        Name: document.getElementById('ownTrnName').value.trim(),
-        Phone: document.getElementById('ownTrnPhone').value.trim(),
-        Email: document.getElementById('ownTrnEmail').value.trim(),
-        Pin: document.getElementById('ownTrnPin').value.trim() || '1234',
-        Specialty: document.getElementById('ownTrnSpecialty').value.trim(),
-        Shift: document.getElementById('ownTrnShift').value.trim(),
-        Experience_Years: document.getElementById('ownTrnExperience').value.trim(),
-        Rating: document.getElementById('ownTrnRating').value.trim(),
-        Consultation_Slot: document.getElementById('ownTrnSlot').value.trim(),
-        Certifications: document.getElementById('ownTrnCertifications').value.trim(),
-        Qualification: document.getElementById('ownTrnQualification').value.trim(),
-        Languages: document.getElementById('ownTrnLanguages').value.trim(),
-        Bio: document.getElementById('ownTrnBio').value.trim(),
-      };
-      const res = await fetch('/api/owner/save-trainer', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      const data = await res.json();
-      if (data.ok) {
-        showToast(
-          `Trainer ${data.action === 'CREATED' ? 'Added' : 'Updated'}: ${data.trainer.Name} (${data.trainer.Trainer_ID})`,
-          'success'
-        );
-        await fetchAppState();
-        loadTrainerIntoOwnerForm(data.trainer.Trainer_ID);
-      } else {
-        showToast(`Trainer Save Error: ${data.error}`, 'error');
-      }
-    });
-  }
-
-  // Owner Edit Member Form Submit
-  const ownerMemberForm = document.getElementById('ownerMemberEditForm');
-  if (ownerMemberForm) {
-    ownerMemberForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const memberId = document.getElementById('ownMemId').value.trim();
-      if (!memberId) {
-        return showToast('Please click "✏️ Edit" on a member first.', 'error');
-      }
-      const payload = {
-        Member_ID: memberId,
-        Name: document.getElementById('ownMemName').value.trim(),
-        Phone: document.getElementById('ownMemPhone').value.trim(),
-        Email: document.getElementById('ownMemEmail').value.trim(),
-        Assigned_Trainer_ID: document.getElementById('ownMemTrainer').value,
-        Plan: document.getElementById('ownMemPlan').value,
-        Joining_Date: document.getElementById('ownMemJoiningDate').value,
-        Expiry_Date: document.getElementById('ownMemExpiryDate').value,
-        Payment_Status: document.getElementById('ownMemPaymentStatus').value,
-        Payment_Method: document.getElementById('ownMemPaymentMethod').value,
-        WhatsApp_Consent: document.getElementById('ownMemConsent').value,
-        Workout_Plan: document.getElementById('ownMemWorkout').value.trim(),
-        Diet_Notes: document.getElementById('ownMemDiet').value.trim(),
-      };
-      const res = await fetch('/api/owner/update-member', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      const data = await res.json();
-      if (data.ok) {
-        showToast(`Member Updated: ${data.member.Name} (${data.member.Member_ID}) synced to Sheets & Atlas!`, 'success');
-        await fetchAppState();
-        loadMemberIntoOwnerForm(memberId);
-      } else {
-        showToast(`Member Update Error: ${data.error}`, 'error');
-      }
-    });
-  }
+  // Owner Save/Edit Trainer & Member forms are handled directly via
+  // onsubmit="return handleOwnerTrainerSave(event)" and onsubmit="return handleOwnerMemberSave(event)"
+  // so they work reliably with loading states, inline feedback, and error handling.
 
   // MongoDB Atlas Connection Form Submit
   const mongoForm = document.getElementById('mongoConnectForm');
@@ -1314,6 +1238,163 @@ function loadMemberIntoOwnerForm(memberId) {
   document.getElementById('ownMemConsent').value = String(m.WhatsApp_Consent).toUpperCase() === 'TRUE' ? 'TRUE' : 'FALSE';
   document.getElementById('ownMemWorkout').value = prof.Workout_Plan || '';
   document.getElementById('ownMemDiet').value = prof.Diet_Notes || '';
+}
+
+async function handleOwnerTrainerSave(e) {
+  if (e) e.preventDefault();
+  const btn = document.getElementById('ownerTrainerSaveBtn');
+  const statusEl = document.getElementById('ownerTrainerSaveStatus');
+  const originalLabel = btn ? btn.textContent : '💾 Save Trainer Details';
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = '⏳ Saving...';
+  }
+  if (statusEl) {
+    statusEl.style.color = '#94a3b8';
+    statusEl.textContent = 'Saving trainer details...';
+  }
+
+  try {
+    const payload = {
+      Trainer_ID: document.getElementById('ownTrnId').value.trim(),
+      Name: document.getElementById('ownTrnName').value.trim(),
+      Phone: document.getElementById('ownTrnPhone').value.trim(),
+      Email: document.getElementById('ownTrnEmail').value.trim(),
+      Pin: document.getElementById('ownTrnPin').value.trim() || '1234',
+      Specialty: document.getElementById('ownTrnSpecialty').value.trim(),
+      Shift: document.getElementById('ownTrnShift').value.trim(),
+      Experience_Years: document.getElementById('ownTrnExperience').value.trim(),
+      Rating: document.getElementById('ownTrnRating').value.trim(),
+      Consultation_Slot: document.getElementById('ownTrnSlot').value.trim(),
+      Certifications: document.getElementById('ownTrnCertifications').value.trim(),
+      Qualification: document.getElementById('ownTrnQualification').value.trim(),
+      Languages: document.getElementById('ownTrnLanguages').value.trim(),
+      Bio: document.getElementById('ownTrnBio').value.trim(),
+    };
+
+    const res = await fetch('/api/owner/save-trainer', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const contentType = res.headers.get('content-type') || '';
+    if (!contentType.includes('application/json')) {
+      throw new Error('Backend server is running an older version. Please restart node backend/server.js.');
+    }
+    const data = await res.json();
+    if (data.ok) {
+      const msg = `Trainer ${data.action === 'CREATED' ? 'Added' : 'Updated'}: ${data.trainer.Name} (${data.trainer.Trainer_ID})`;
+      showToast(msg, 'success');
+      if (statusEl) {
+        statusEl.style.color = '#34d399';
+        statusEl.textContent = `✅ ${msg}`;
+      }
+      await fetchAppState();
+      loadTrainerIntoOwnerForm(data.trainer.Trainer_ID);
+    } else {
+      showToast(`Trainer Save Error: ${data.error}`, 'error');
+      if (statusEl) {
+        statusEl.style.color = '#f87171';
+        statusEl.textContent = `⚠️ ${data.error}`;
+      }
+    }
+  } catch (err) {
+    const errMsg = err.message || 'Unable to save trainer changes.';
+    showToast(`Trainer Save Error: ${errMsg}`, 'error');
+    if (statusEl) {
+      statusEl.style.color = '#f87171';
+      statusEl.textContent = `⚠️ ${errMsg}`;
+    }
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = originalLabel;
+    }
+  }
+  return false;
+}
+
+async function handleOwnerMemberSave(e) {
+  if (e) e.preventDefault();
+  const btn = document.getElementById('ownerMemberSaveBtn');
+  const statusEl = document.getElementById('ownerMemberSaveStatus');
+  const memberId = document.getElementById('ownMemId').value.trim();
+  if (!memberId) {
+    const msg = 'Please click "✏️ Edit" on a member first.';
+    showToast(msg, 'error');
+    if (statusEl) {
+      statusEl.style.color = '#f87171';
+      statusEl.textContent = `⚠️ ${msg}`;
+    }
+    return false;
+  }
+
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = '⏳ Saving Changes...';
+  }
+  if (statusEl) {
+    statusEl.style.color = '#94a3b8';
+    statusEl.textContent = 'Saving member updates...';
+  }
+
+  try {
+    const payload = {
+      Member_ID: memberId,
+      Name: document.getElementById('ownMemName').value.trim(),
+      Phone: document.getElementById('ownMemPhone').value.trim(),
+      Email: document.getElementById('ownMemEmail').value.trim(),
+      Assigned_Trainer_ID: document.getElementById('ownMemTrainer').value,
+      Plan: document.getElementById('ownMemPlan').value,
+      Joining_Date: document.getElementById('ownMemJoiningDate').value,
+      Expiry_Date: document.getElementById('ownMemExpiryDate').value,
+      Payment_Status: document.getElementById('ownMemPaymentStatus').value,
+      Payment_Method: document.getElementById('ownMemPaymentMethod').value,
+      WhatsApp_Consent: document.getElementById('ownMemConsent').value,
+      Workout_Plan: document.getElementById('ownMemWorkout').value.trim(),
+      Diet_Notes: document.getElementById('ownMemDiet').value.trim(),
+    };
+
+    const res = await fetch('/api/owner/update-member', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const contentType = res.headers.get('content-type') || '';
+    if (!contentType.includes('application/json')) {
+      throw new Error('Backend server is running an older version. Please restart node backend/server.js.');
+    }
+    const data = await res.json();
+    if (data.ok) {
+      const msg = `Saved ${data.member.Name} (${data.member.Member_ID}) • Synced to Sheets & Atlas!`;
+      showToast(msg, 'success');
+      if (statusEl) {
+        statusEl.style.color = '#34d399';
+        statusEl.textContent = `✅ ${msg}`;
+      }
+      await fetchAppState();
+      loadMemberIntoOwnerForm(memberId);
+    } else {
+      showToast(`Member Update Error: ${data.error}`, 'error');
+      if (statusEl) {
+        statusEl.style.color = '#f87171';
+        statusEl.textContent = `⚠️ ${data.error}`;
+      }
+    }
+  } catch (err) {
+    const errMsg = err.message || 'Unable to save member changes.';
+    showToast(`Member Update Error: ${errMsg}`, 'error');
+    if (statusEl) {
+      statusEl.style.color = '#f87171';
+      statusEl.textContent = `⚠️ ${errMsg}`;
+    }
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = '💾 Save Member Changes';
+    }
+  }
+  return false;
 }
 
 async function deleteTrainerByOwner(trainerId) {
