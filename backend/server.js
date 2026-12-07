@@ -1385,6 +1385,183 @@ function createRequestHandler() {
         return sendJSON(res, 200, { ok: true, memberId, profile: currentProfile });
       }
 
+      // 1D. POST Gym Owner Update Any Member's Complete Details & Profile
+      if (req.method === 'POST' && pathname === '/api/owner/update-member') {
+        const raw = await readRawBody(req);
+        const payload = JSON.parse(raw || '{}');
+        const memberId = String(payload.Member_ID || payload.memberId || '').trim();
+        const db = loadDatabase();
+        const member = (db.Members || []).find((m) => m.Member_ID === memberId);
+        if (!member) {
+          return sendJSON(res, 404, { ok: false, error: `Member ${memberId} not found.` });
+        }
+
+        if (payload.Phone !== undefined && String(payload.Phone).trim()) {
+          const phoneRes = normalizeIndianPhone(payload.Phone);
+          if (!phoneRes.valid) {
+            return sendJSON(res, 400, { ok: false, error: phoneRes.error });
+          }
+          const dupPhone = db.Members.find(
+            (m) => m.Member_ID !== memberId && String(m.Phone) === phoneRes.phoneE164
+          );
+          if (dupPhone) {
+            return sendJSON(res, 409, {
+              ok: false,
+              error: `Phone ${phoneRes.phoneE164} already belongs to ${dupPhone.Name} (${dupPhone.Member_ID}).`,
+            });
+          }
+          member.Phone = phoneRes.phoneE164;
+        }
+
+        if (payload.Name !== undefined && String(payload.Name).trim()) member.Name = String(payload.Name).trim();
+        if (payload.Email !== undefined) member.Email = String(payload.Email).trim().toLowerCase();
+        if (payload.Plan !== undefined && String(payload.Plan).trim()) member.Plan = String(payload.Plan).trim();
+        if (payload.Joining_Date && /^\d{4}-\d{2}-\d{2}$/.test(payload.Joining_Date)) {
+          member.Joining_Date = payload.Joining_Date;
+        }
+        if (payload.Expiry_Date && /^\d{4}-\d{2}-\d{2}$/.test(payload.Expiry_Date)) {
+          member.Expiry_Date = payload.Expiry_Date;
+        }
+        if (payload.Payment_Status) member.Payment_Status = String(payload.Payment_Status).trim();
+        if (payload.Payment_Method) member.Payment_Method = String(payload.Payment_Method).trim();
+        if (payload.WhatsApp_Consent !== undefined) {
+          member.WhatsApp_Consent =
+            payload.WhatsApp_Consent === true || String(payload.WhatsApp_Consent).toUpperCase() === 'TRUE'
+              ? 'TRUE'
+              : 'FALSE';
+        }
+
+        if (!db.Member_Profiles) db.Member_Profiles = {};
+        const currentProfile = db.Member_Profiles[memberId] || {
+          Assigned_Trainer_ID: (db.Trainers && db.Trainers[0]?.Trainer_ID) || 'TRN-201',
+          Workout_Plan: 'General Fitness & Strength Routine',
+          Diet_Notes: 'Balanced High-Protein Diet',
+          Attendance_Count: 1,
+          Last_CheckIn: getTodayIST(),
+        };
+        if (payload.Assigned_Trainer_ID) currentProfile.Assigned_Trainer_ID = String(payload.Assigned_Trainer_ID).trim();
+        if (payload.Workout_Plan !== undefined) currentProfile.Workout_Plan = String(payload.Workout_Plan).trim();
+        if (payload.Diet_Notes !== undefined) currentProfile.Diet_Notes = String(payload.Diet_Notes).trim();
+        db.Member_Profiles[memberId] = currentProfile;
+
+        appendAuditLog(
+          db,
+          'Owner Member Update',
+          'SUCCESS',
+          `Owner updated member ${member.Name} (${memberId}) | Plan: ${member.Plan} | Expiry: ${member.Expiry_Date} | Coach: ${currentProfile.Assigned_Trainer_ID}`
+        );
+        saveDatabase(db);
+        return sendJSON(res, 200, { ok: true, member, profile: currentProfile });
+      }
+
+      // 1E. POST Gym Owner Add or Update Gym Trainer Complete Details
+      if (req.method === 'POST' && pathname === '/api/owner/save-trainer') {
+        const raw = await readRawBody(req);
+        const payload = JSON.parse(raw || '{}');
+        const db = loadDatabase();
+        if (!Array.isArray(db.Trainers)) db.Trainers = [];
+
+        const name = String(payload.Name || '').trim();
+        if (!name || name.length < 2) {
+          return sendJSON(res, 400, { ok: false, error: 'Trainer Full Name is required (minimum 2 characters).' });
+        }
+
+        const phoneRes = normalizeIndianPhone(payload.Phone || '');
+        if (!phoneRes.valid) {
+          return sendJSON(res, 400, { ok: false, error: phoneRes.error });
+        }
+
+        let trainerId = String(payload.Trainer_ID || '').trim();
+        let existing = trainerId ? db.Trainers.find((t) => t.Trainer_ID === trainerId) : null;
+
+        const trainerObj = {
+          Trainer_ID: existing ? existing.Trainer_ID : generateSequentialId('TRN', db.Trainers, 'Trainer_ID', 201),
+          Name: name,
+          Phone: phoneRes.phoneE164,
+          Email: String(payload.Email || '').trim().toLowerCase(),
+          Specialty: String(payload.Specialty || 'Strength & Conditioning').trim(),
+          Shift: String(payload.Shift || 'Morning (06:00 AM - 02:00 PM)').trim(),
+          Experience_Years: String(payload.Experience_Years || '3 Years').trim(),
+          Certifications: String(payload.Certifications || 'Certified Personal Trainer').trim(),
+          Qualification: String(payload.Qualification || 'Sports & Fitness Coaching').trim(),
+          Languages: String(payload.Languages || 'English, Hindi').trim(),
+          Rating: String(payload.Rating || '4.9 ★').trim(),
+          Consultation_Slot: String(payload.Consultation_Slot || 'Mon - Sat • Gym Floor').trim(),
+          Bio: String(payload.Bio || 'Dedicated personal trainer focused on client strength and transformation.').trim(),
+          Pin: String(payload.Pin || (existing && existing.Pin) || '1234').trim(),
+        };
+
+        if (existing) {
+          Object.assign(existing, trainerObj);
+        } else {
+          db.Trainers.push(trainerObj);
+        }
+
+        appendAuditLog(
+          db,
+          'Owner Trainer Management',
+          'SUCCESS',
+          `${existing ? 'Updated' : 'Added'} trainer ${trainerObj.Name} (${trainerObj.Trainer_ID}) | Specialty: ${trainerObj.Specialty}`
+        );
+        saveDatabase(db);
+        return sendJSON(res, 200, {
+          ok: true,
+          action: existing ? 'UPDATED' : 'CREATED',
+          trainer: trainerObj,
+        });
+      }
+
+      // 1F. POST Gym Owner Delete Member
+      if (req.method === 'POST' && pathname === '/api/owner/delete-member') {
+        const raw = await readRawBody(req);
+        const payload = JSON.parse(raw || '{}');
+        const memberId = String(payload.memberId || '').trim();
+        const db = loadDatabase();
+        const idx = (db.Members || []).findIndex((m) => m.Member_ID === memberId);
+        if (idx === -1) {
+          return sendJSON(res, 404, { ok: false, error: `Member ${memberId} not found.` });
+        }
+        const [removed] = db.Members.splice(idx, 1);
+        if (db.Member_Profiles && db.Member_Profiles[memberId]) {
+          delete db.Member_Profiles[memberId];
+        }
+        appendAuditLog(db, 'Owner Member Delete', 'SUCCESS', `Removed member ${removed.Name} (${memberId})`);
+        saveDatabase(db);
+        return sendJSON(res, 200, { ok: true, deletedMemberId: memberId });
+      }
+
+      // 1G. POST Gym Owner Delete Trainer
+      if (req.method === 'POST' && pathname === '/api/owner/delete-trainer') {
+        const raw = await readRawBody(req);
+        const payload = JSON.parse(raw || '{}');
+        const trainerId = String(payload.trainerId || '').trim();
+        const db = loadDatabase();
+        if ((db.Trainers || []).length <= 1) {
+          return sendJSON(res, 400, { ok: false, error: 'Cannot delete the last remaining gym trainer.' });
+        }
+        const idx = (db.Trainers || []).findIndex((t) => t.Trainer_ID === trainerId);
+        if (idx === -1) {
+          return sendJSON(res, 404, { ok: false, error: `Trainer ${trainerId} not found.` });
+        }
+        const [removed] = db.Trainers.splice(idx, 1);
+        const fallbackTrainerId = db.Trainers[0].Trainer_ID;
+        if (db.Member_Profiles) {
+          for (const key of Object.keys(db.Member_Profiles)) {
+            if (db.Member_Profiles[key].Assigned_Trainer_ID === trainerId) {
+              db.Member_Profiles[key].Assigned_Trainer_ID = fallbackTrainerId;
+            }
+          }
+        }
+        appendAuditLog(
+          db,
+          'Owner Trainer Delete',
+          'SUCCESS',
+          `Removed trainer ${removed.Name} (${trainerId}); reassigned members to ${fallbackTrainerId}`
+        );
+        saveDatabase(db);
+        return sendJSON(res, 200, { ok: true, deletedTrainerId: trainerId, fallbackTrainerId });
+      }
+
       // 2. POST Workflow 1: Member Registration
       if (req.method === 'POST' && pathname === '/api/workflows/1/register') {
         const raw = await readRawBody(req);

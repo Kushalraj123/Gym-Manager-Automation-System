@@ -165,6 +165,7 @@ async function fetchAppState() {
 
   // Render Tables
   renderDashboardMembers();
+  renderOwnerPeopleManager();
   renderReminderLogsTable();
   renderPaymentsTable();
   populateMemberSelectDropdown();
@@ -230,7 +231,10 @@ function renderDashboardMembers() {
         <td>${m.WhatsApp_Consent === 'TRUE' ? '✅ Yes' : '🚫 No'}</td>
         <td><span class="badge ${statusBadgeClass}">${m.Member_Status}</span></td>
         <td>
-          <button class="btn btn-sm btn-outline" onclick="quickRenewMember('${m.Member_ID}')">💳 Renew / Pay</button>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="btn btn-sm btn-outline" onclick="openOwnerEditMember('${m.Member_ID}')">✏️ Edit</button>
+            <button class="btn btn-sm btn-outline" onclick="quickRenewMember('${m.Member_ID}')">💳 Pay</button>
+          </div>
         </td>
       </tr>`;
     })
@@ -486,6 +490,86 @@ function setupForms() {
         await fetchAppState();
       } else {
         showToast(data.error, 'error');
+      }
+    });
+  }
+
+  // Owner Save/Edit Trainer Form Submit
+  const ownerTrainerForm = document.getElementById('ownerTrainerEditForm');
+  if (ownerTrainerForm) {
+    ownerTrainerForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        Trainer_ID: document.getElementById('ownTrnId').value.trim(),
+        Name: document.getElementById('ownTrnName').value.trim(),
+        Phone: document.getElementById('ownTrnPhone').value.trim(),
+        Email: document.getElementById('ownTrnEmail').value.trim(),
+        Pin: document.getElementById('ownTrnPin').value.trim() || '1234',
+        Specialty: document.getElementById('ownTrnSpecialty').value.trim(),
+        Shift: document.getElementById('ownTrnShift').value.trim(),
+        Experience_Years: document.getElementById('ownTrnExperience').value.trim(),
+        Rating: document.getElementById('ownTrnRating').value.trim(),
+        Consultation_Slot: document.getElementById('ownTrnSlot').value.trim(),
+        Certifications: document.getElementById('ownTrnCertifications').value.trim(),
+        Qualification: document.getElementById('ownTrnQualification').value.trim(),
+        Languages: document.getElementById('ownTrnLanguages').value.trim(),
+        Bio: document.getElementById('ownTrnBio').value.trim(),
+      };
+      const res = await fetch('/api/owner/save-trainer', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        showToast(
+          `Trainer ${data.action === 'CREATED' ? 'Added' : 'Updated'}: ${data.trainer.Name} (${data.trainer.Trainer_ID})`,
+          'success'
+        );
+        await fetchAppState();
+        loadTrainerIntoOwnerForm(data.trainer.Trainer_ID);
+      } else {
+        showToast(`Trainer Save Error: ${data.error}`, 'error');
+      }
+    });
+  }
+
+  // Owner Edit Member Form Submit
+  const ownerMemberForm = document.getElementById('ownerMemberEditForm');
+  if (ownerMemberForm) {
+    ownerMemberForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const memberId = document.getElementById('ownMemId').value.trim();
+      if (!memberId) {
+        return showToast('Please click "✏️ Edit" on a member first.', 'error');
+      }
+      const payload = {
+        Member_ID: memberId,
+        Name: document.getElementById('ownMemName').value.trim(),
+        Phone: document.getElementById('ownMemPhone').value.trim(),
+        Email: document.getElementById('ownMemEmail').value.trim(),
+        Assigned_Trainer_ID: document.getElementById('ownMemTrainer').value,
+        Plan: document.getElementById('ownMemPlan').value,
+        Joining_Date: document.getElementById('ownMemJoiningDate').value,
+        Expiry_Date: document.getElementById('ownMemExpiryDate').value,
+        Payment_Status: document.getElementById('ownMemPaymentStatus').value,
+        Payment_Method: document.getElementById('ownMemPaymentMethod').value,
+        WhatsApp_Consent: document.getElementById('ownMemConsent').value,
+        Workout_Plan: document.getElementById('ownMemWorkout').value.trim(),
+        Diet_Notes: document.getElementById('ownMemDiet').value.trim(),
+      };
+      const res = await fetch('/api/owner/update-member', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        showToast(`Member Updated: ${data.member.Name} (${data.member.Member_ID}) synced to Sheets & Atlas!`, 'success');
+        await fetchAppState();
+        loadMemberIntoOwnerForm(memberId);
+      } else {
+        showToast(`Member Update Error: ${data.error}`, 'error');
       }
     });
   }
@@ -1012,7 +1096,262 @@ function renderActivePortalView() {
     if (toggleBtn) toggleBtn.classList.remove('hidden');
     trainerView.classList.add('hidden');
     memberView.classList.add('hidden');
-    switchTab('dashboard');
+    // Keep the currently open Owner tab if one is already active (only switch to dashboard from portal-login)
+    const activePanel = document.querySelector('.tab-panel.active');
+    if (!activePanel || activePanel.id === 'tab-portal-login') {
+      switchTab('dashboard');
+    }
+  }
+}
+
+/**
+ * ============================================================================
+ * GYM OWNER — TRAINERS & MEMBERS DIRECTORY + COMPLETE EDITOR
+ * ============================================================================
+ */
+function renderOwnerPeopleManager() {
+  if (!appState) return;
+  const trainers = appState.trainers || [];
+  const members = appState.sheets.Members || [];
+  const profiles = appState.memberProfiles || {};
+
+  // Populate dynamic trainer dropdowns in both Owner Member Editor & Trainer Portal
+  const trainerOptionsHtml = trainers
+    .map((t) => `<option value="${t.Trainer_ID}">${t.Trainer_ID} — ${t.Name}</option>`)
+    .join('');
+
+  ['ownMemTrainer', 'trnEditCoachSelect'].forEach((selectId) => {
+    const sel = document.getElementById(selectId);
+    if (sel) {
+      const prev = sel.value;
+      sel.innerHTML = trainerOptionsHtml;
+      if (prev && trainers.some((t) => t.Trainer_ID === prev)) {
+        sel.value = prev;
+      }
+    }
+  });
+
+  // Render Trainers Table
+  const trnTbody = document.getElementById('ownerTrainersTableBody');
+  if (trnTbody) {
+    trnTbody.innerHTML = trainers
+      .map((t) => {
+        const traineeCount = members.filter((m) => {
+          const p = profiles[m.Member_ID] || { Assigned_Trainer_ID: trainers[0]?.Trainer_ID || 'TRN-201' };
+          return p.Assigned_Trainer_ID === t.Trainer_ID;
+        }).length;
+
+        return `<tr>
+          <td>
+            <strong>${t.Name}</strong>
+            <div><span class="badge badge-active" style="font-size:10px;padding:1px 6px;">${t.Trainer_ID}</span> <span class="text-muted" style="font-size:11px;">${t.Experience_Years || ''}</span></div>
+          </td>
+          <td>
+            <code>+${t.Phone}</code>
+            <div class="text-muted" style="font-size:11px;">${t.Email || ''}</div>
+          </td>
+          <td>
+            <div style="font-weight:600;color:#f8fafc;font-size:12px;">${t.Specialty}</div>
+            <div class="text-muted" style="font-size:11px;">🕒 ${t.Shift}</div>
+          </td>
+          <td><strong>${traineeCount}</strong> member${traineeCount === 1 ? '' : 's'}</td>
+          <td>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn btn-sm btn-outline" onclick="loadTrainerIntoOwnerForm('${t.Trainer_ID}')">✏️ Edit</button>
+              <button class="btn btn-sm btn-danger-outline" onclick="deleteTrainerByOwner('${t.Trainer_ID}')">🗑️</button>
+            </div>
+          </td>
+        </tr>`;
+      })
+      .join('');
+  }
+
+  // Pre-load first trainer into form if empty
+  const ownTrnId = document.getElementById('ownTrnId');
+  const ownTrnName = document.getElementById('ownTrnName');
+  if (ownTrnId && !ownTrnId.value && ownTrnName && !ownTrnName.value && trainers.length > 0) {
+    loadTrainerIntoOwnerForm(trainers[0].Trainer_ID);
+  }
+
+  // Render Members Management Table
+  renderOwnerManageMembersTable();
+
+  // Pre-load first member into form if empty
+  const ownMemId = document.getElementById('ownMemId');
+  if (ownMemId && !ownMemId.value && members.length > 0) {
+    loadMemberIntoOwnerForm(members[0].Member_ID);
+  }
+}
+
+function renderOwnerManageMembersTable() {
+  if (!appState) return;
+  const members = appState.sheets.Members || [];
+  const trainers = appState.trainers || [];
+  const profiles = appState.memberProfiles || {};
+  const searchInput = document.getElementById('ownerManageMemberSearch');
+  const q = searchInput ? searchInput.value.trim().toLowerCase() : '';
+
+  const filtered = members.filter(
+    (m) =>
+      !q ||
+      m.Name.toLowerCase().includes(q) ||
+      m.Member_ID.toLowerCase().includes(q) ||
+      String(m.Phone).includes(q)
+  );
+
+  const tbody = document.getElementById('ownerManageMembersBody');
+  if (!tbody) return;
+  tbody.innerHTML = filtered
+    .map((m) => {
+      const prof = profiles[m.Member_ID] || { Assigned_Trainer_ID: trainers[0]?.Trainer_ID || 'TRN-201' };
+      const trn = trainers.find((t) => t.Trainer_ID === prof.Assigned_Trainer_ID) || trainers[0] || { Name: 'Unassigned', Trainer_ID: '--' };
+      const statusBadge =
+        m.Member_Status === 'Expired'
+          ? 'badge-expired'
+          : m.Member_Status.includes('Expiring')
+          ? 'badge-expiring'
+          : 'badge-active';
+
+      return `<tr>
+        <td>
+          <strong>${m.Name}</strong>
+          <div class="text-muted" style="font-size:11px;">${m.Member_ID} • ${m.Email || 'No email'}</div>
+        </td>
+        <td><code>+${m.Phone}</code></td>
+        <td>
+          <div>${m.Plan} <span class="badge ${statusBadge}" style="font-size:10px;padding:1px 6px;">${m.Member_Status}</span></div>
+          <div class="text-muted" style="font-size:11px;">Exp: ${m.Expiry_Date}</div>
+        </td>
+        <td>
+          <strong>${trn.Name}</strong>
+          <div class="text-muted" style="font-size:11px;">${trn.Trainer_ID}</div>
+        </td>
+        <td>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="btn btn-sm btn-outline" onclick="loadMemberIntoOwnerForm('${m.Member_ID}')">✏️ Edit</button>
+            <button class="btn btn-sm btn-danger-outline" onclick="deleteMemberByOwner('${m.Member_ID}')">🗑️</button>
+          </div>
+        </td>
+      </tr>`;
+    })
+    .join('');
+}
+
+function loadTrainerIntoOwnerForm(trainerId) {
+  if (!appState) return;
+  const t = (appState.trainers || []).find((tr) => tr.Trainer_ID === trainerId);
+  if (!t) return;
+  document.getElementById('ownerTrainerFormTitle').textContent = `✏️ Edit Trainer: ${t.Name}`;
+  document.getElementById('ownerTrainerIdBadge').textContent = t.Trainer_ID;
+  document.getElementById('ownerTrainerSaveBtn').textContent = '💾 Save Trainer Changes';
+
+  document.getElementById('ownTrnId').value = t.Trainer_ID || '';
+  document.getElementById('ownTrnName').value = t.Name || '';
+  document.getElementById('ownTrnPhone').value = t.Phone || '';
+  document.getElementById('ownTrnEmail').value = t.Email || '';
+  document.getElementById('ownTrnPin').value = t.Pin || '1234';
+  document.getElementById('ownTrnSpecialty').value = t.Specialty || '';
+  document.getElementById('ownTrnShift').value = t.Shift || '';
+  document.getElementById('ownTrnExperience').value = t.Experience_Years || '';
+  document.getElementById('ownTrnRating').value = t.Rating || '';
+  document.getElementById('ownTrnSlot').value = t.Consultation_Slot || '';
+  document.getElementById('ownTrnCertifications').value = t.Certifications || '';
+  document.getElementById('ownTrnQualification').value = t.Qualification || '';
+  document.getElementById('ownTrnLanguages').value = t.Languages || '';
+  document.getElementById('ownTrnBio').value = t.Bio || '';
+}
+
+function startAddNewTrainerForm() {
+  document.getElementById('ownerTrainerFormTitle').textContent = '➕ Add New Gym Trainer';
+  document.getElementById('ownerTrainerIdBadge').textContent = 'NEW TRAINER';
+  document.getElementById('ownerTrainerSaveBtn').textContent = '➕ Create New Trainer';
+
+  document.getElementById('ownTrnId').value = '';
+  document.getElementById('ownTrnName').value = '';
+  document.getElementById('ownTrnPhone').value = '';
+  document.getElementById('ownTrnEmail').value = '';
+  document.getElementById('ownTrnPin').value = '1234';
+  document.getElementById('ownTrnSpecialty').value = '';
+  document.getElementById('ownTrnShift').value = 'Morning (06:00 AM - 02:00 PM)';
+  document.getElementById('ownTrnExperience').value = '3 Years';
+  document.getElementById('ownTrnRating').value = '4.9 ★';
+  document.getElementById('ownTrnSlot').value = 'Mon - Sat • Gym Floor';
+  document.getElementById('ownTrnCertifications').value = '';
+  document.getElementById('ownTrnQualification').value = '';
+  document.getElementById('ownTrnLanguages').value = 'English, Hindi';
+  document.getElementById('ownTrnBio').value = '';
+  document.getElementById('ownTrnName').focus();
+}
+
+function openOwnerEditMember(memberId) {
+  switchTab('manage-people');
+  loadMemberIntoOwnerForm(memberId);
+  const card = document.getElementById('ownerMemberEditorCard');
+  if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function loadMemberIntoOwnerForm(memberId) {
+  if (!appState) return;
+  const m = (appState.sheets.Members || []).find((mem) => mem.Member_ID === memberId);
+  if (!m) return;
+  const prof = (appState.memberProfiles && appState.memberProfiles[memberId]) || {
+    Assigned_Trainer_ID: (appState.trainers && appState.trainers[0]?.Trainer_ID) || 'TRN-201',
+    Workout_Plan: 'General Fitness & Strength Routine',
+    Diet_Notes: 'Balanced High-Protein Diet',
+  };
+
+  document.getElementById('ownerEditMemberIdBadge').textContent = `${m.Member_ID} • ${m.Member_Status}`;
+  document.getElementById('ownMemId').value = m.Member_ID;
+  document.getElementById('ownMemName').value = m.Name || '';
+  document.getElementById('ownMemPhone').value = m.Phone || '';
+  document.getElementById('ownMemEmail').value = m.Email || '';
+  document.getElementById('ownMemTrainer').value = prof.Assigned_Trainer_ID || 'TRN-201';
+  document.getElementById('ownMemPlan').value = m.Plan || 'Monthly';
+  document.getElementById('ownMemJoiningDate').value = m.Joining_Date || '';
+  document.getElementById('ownMemExpiryDate').value = m.Expiry_Date || '';
+  document.getElementById('ownMemPaymentStatus').value = m.Payment_Status || 'Paid';
+  document.getElementById('ownMemPaymentMethod').value = m.Payment_Method || 'UPI';
+  document.getElementById('ownMemConsent').value = String(m.WhatsApp_Consent).toUpperCase() === 'TRUE' ? 'TRUE' : 'FALSE';
+  document.getElementById('ownMemWorkout').value = prof.Workout_Plan || '';
+  document.getElementById('ownMemDiet').value = prof.Diet_Notes || '';
+}
+
+async function deleteTrainerByOwner(trainerId) {
+  if (!confirm(`Delete trainer ${trainerId}? Their assigned members will be automatically reassigned to another coach.`)) {
+    return;
+  }
+  const res = await fetch('/api/owner/delete-trainer', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ trainerId }),
+  });
+  const data = await res.json();
+  if (data.ok) {
+    showToast(`Deleted trainer ${trainerId}. Reassigned trainees to ${data.fallbackTrainerId}.`, 'success');
+    document.getElementById('ownTrnId').value = '';
+    document.getElementById('ownTrnName').value = '';
+    await fetchAppState();
+  } else {
+    showToast(`Delete Trainer Blocked: ${data.error}`, 'error');
+  }
+}
+
+async function deleteMemberByOwner(memberId) {
+  if (!confirm(`Remove member ${memberId} from the gym directory?`)) {
+    return;
+  }
+  const res = await fetch('/api/owner/delete-member', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ memberId }),
+  });
+  const data = await res.json();
+  if (data.ok) {
+    showToast(`Removed member ${memberId} from directory & synced to Atlas.`, 'success');
+    document.getElementById('ownMemId').value = '';
+    await fetchAppState();
+  } else {
+    showToast(`Delete Member Error: ${data.error}`, 'error');
   }
 }
 

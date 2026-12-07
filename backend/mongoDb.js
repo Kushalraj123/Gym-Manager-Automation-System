@@ -266,7 +266,7 @@ async function syncLocalToMongoAtlas(dbData) {
   }
 
   try {
-    // 1. Sync Members
+    // 1. Sync Members (upsert current + prune deleted)
     const members = dbData.Members || [];
     if (members.length > 0) {
       await mongoDb.collection('members').bulkWrite(
@@ -278,6 +278,9 @@ async function syncLocalToMongoAtlas(dbData) {
           },
         }))
       );
+      await mongoDb.collection('members').deleteMany({
+        Member_ID: { $nin: members.map((m) => m.Member_ID) },
+      });
     }
 
     // 2. Sync Payments
@@ -318,7 +321,7 @@ async function syncLocalToMongoAtlas(dbData) {
       );
     }
 
-    // 5. Sync Trainers
+    // 5. Sync Trainers (upsert current + prune deleted)
     const trainers = dbData.Trainers || [];
     if (trainers.length > 0) {
       await mongoDb.collection('trainers').bulkWrite(
@@ -330,6 +333,9 @@ async function syncLocalToMongoAtlas(dbData) {
           },
         }))
       );
+      await mongoDb.collection('trainers').deleteMany({
+        Trainer_ID: { $nin: trainers.map((t) => t.Trainer_ID) },
+      });
     }
 
     // 6. Sync Member_Profiles
@@ -345,6 +351,9 @@ async function syncLocalToMongoAtlas(dbData) {
           },
         }))
       );
+      await mongoDb.collection('member_profiles').deleteMany({
+        Member_ID: { $nin: Object.keys(profilesObj) },
+      });
     }
 
     // 7. Sync Execution_Audit_Logs
