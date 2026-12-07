@@ -13,10 +13,181 @@
 
 <body>
   <!-- ====================================================================
+       PUBLIC SAAS LANDING PAGE (OPENING SCREEN)
+       ==================================================================== -->
+  <div id="landingPage" class="landing-page">
+    <!-- Top Sticky Landing Navbar -->
+    <header class="landing-navbar">
+      <div class="landing-nav-inner">
+        <a href="#top" class="landing-brand" onclick="window.scrollTo({top:0,behavior:'smooth'}); return false;">
+          <div class="landing-logo-box">
+            <svg viewBox="0 0 64 64" width="24" height="24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M32 4L56 17.8V46.2L32 60L8 46.2V17.8L32 4Z" stroke="rgba(56,189,248,0.55)" stroke-width="2.5"
+                fill="rgba(15,23,42,0.55)" />
+              <rect x="11" y="21" width="4.5" height="22" rx="2.2" fill="#FFFFFF" />
+              <rect x="17" y="17" width="5.5" height="30" rx="2.5" fill="#F8FAFC" />
+              <rect x="22.5" y="29.5" width="19" height="5" rx="1.5" fill="#7DD3FC" />
+              <path d="M33.5 21L27.5 32.5H33L30.5 43L37.5 31H32L33.5 21Z" fill="#38BDF8" />
+              <rect x="41.5" y="17" width="5.5" height="30" rx="2.5" fill="#F8FAFC" />
+              <rect x="48.5" y="21" width="4.5" height="22" rx="2.2" fill="#FFFFFF" />
+            </svg>
+          </div>
+          <div>
+            <div class="landing-brand-name">IronFit Pro</div>
+            <div class="landing-brand-sub">Gym Automation Engine</div>
+          </div>
+        </a>
+
+        <div class="landing-nav-right">
+          <a href="#landingDemos" class="landing-nav-link">Live Portals</a>
+          <a href="#landingCapabilities" class="landing-nav-link">Capabilities</a>
+          <button type="button" class="btn-landing-signin" onclick="openLoginScreen('OWNER')">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <span>Sign In to Workspace</span>
+            <span class="arrow-right">&rarr;</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="landing-hero">
+      <div class="landing-hero-inner">
+        <div class="hero-pill">
+          <span class="hero-pill-sparkle">✦</span>
+          <span>IronFit Pro SaaS • n8n + MongoDB Atlas + WhatsApp Cloud API</span>
+        </div>
+
+        <h1 class="hero-title">
+          <span class="hero-title-white">Stop managing gyms manually.</span>
+          <span class="hero-title-gradient">Start automating growth.</span>
+        </h1>
+
+        <p class="hero-subtitle">
+          IronFit Pro converts everyday gym operations into the
+          <strong>shortest automated n8n workflow</strong>, validates role-based Owner, Trainer &amp; Member portals,
+          executes real MongoDB Atlas + Google Sheets operations, verifies Razorpay &amp; UPI QR payments, and sends
+          WhatsApp renewal alerts automatically.
+        </p>
+
+        <div class="hero-cta-row">
+          <button type="button" class="btn-hero-primary" onclick="openLoginScreen('OWNER')">
+            <span>⚡ Launch Operations Workspace</span>
+            <span>&rarr;</span>
+          </button>
+          <a href="#landingCapabilities" class="btn-hero-secondary">
+            Explore 4 Live Workflows
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Capabilities Grid Section -->
+    <section id="landingCapabilities" class="landing-section">
+      <div class="landing-section-header">
+        <h2>Engineered Beyond Spreadsheets</h2>
+        <p>Deterministic n8n planning, cryptographic HMAC-SHA256 payment security, and real state mutations across 7 MongoDB Atlas collections.</p>
+      </div>
+
+      <div class="landing-features-grid">
+        <div class="landing-feature-card">
+          <div class="feature-icon-box">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M6 21V9a9 9 0 0 0 9 9"/></svg>
+          </div>
+          <h3>Member Registration Engine</h3>
+          <p>Normalizes Indian mobile numbers to E.164, blocks duplicate phone signups (409), and clamps month-end expiry dates accurately.</p>
+        </div>
+
+        <div class="landing-feature-card">
+          <div class="feature-icon-box">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          </div>
+          <h3>Automated WhatsApp Alerts</h3>
+          <p>Runs daily at 08:00 AM IST to dispatch Meta Cloud API templates for 3-day and expiry-day renewals with consent &amp; deduplication guards.</p>
+        </div>
+
+        <div class="landing-feature-card">
+          <div class="feature-icon-box">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          </div>
+          <h3>Permission-Aware RBAC</h3>
+          <p>Dedicated portals for Gym Owners, Personal Trainers (workout splits, diet notes &amp; check-ins), and Member Self-Service accounts.</p>
+        </div>
+
+        <div class="landing-feature-card">
+          <div class="feature-icon-box">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2dd4bf" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+          </div>
+          <h3>Razorpay &amp; UPI QR Checkout</h3>
+          <p>Verifies raw-body HMAC-SHA256 webhook signatures, powers PhonePe UPI QR checkout pages, and prevents duplicate payment processing.</p>
+        </div>
+
+        <div class="landing-feature-card">
+          <div class="feature-icon-box">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2dd4bf" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+          </div>
+          <h3>MongoDB Atlas + Sheets Sync</h3>
+          <p>Real-time write-through persistence across 7 indexed MongoDB Atlas collections synchronized with 4 downloadable Google Sheets CSV tabs.</p>
+        </div>
+
+        <div class="landing-feature-card">
+          <div class="feature-icon-box">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2dd4bf" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+          </div>
+          <h3>Daily Owner KPI Briefing</h3>
+          <p>Automatically calculates 8 live membership &amp; revenue metrics every morning at 08:30 AM IST and delivers an HTML report via Gmail.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Live Interactive Portals & Membership Plans Preview -->
+    <section id="landingDemos" class="landing-section" style="padding-top:10px;padding-bottom:72px;">
+      <div class="landing-section-header">
+        <h2>Interactive Role Portals &amp; Membership Plans</h2>
+        <p>Jump directly into any role workspace or review standard gym membership tiers (1 Month ₹2,000 • 3 Months ₹4,000 • 6 Months ₹6,000 • 1 Year ₹9,000).</p>
+      </div>
+
+      <div class="landing-features-grid">
+        <div class="landing-feature-card landing-portal-card" onclick="openLoginScreen('OWNER')">
+          <div class="portal-card-top">
+            <span class="badge badge-active">Admin Console</span>
+            <span class="portal-arrow">&rarr;</span>
+          </div>
+          <h3>👑 Gym Owner Command Center</h3>
+          <p>Execute Workflows 1–4, inspect live n8n node traces, manage Google Sheets &amp; MongoDB Atlas sync, and track daily revenue.</p>
+        </div>
+
+        <div class="landing-feature-card landing-portal-card" onclick="openLoginScreen('TRAINER')">
+          <div class="portal-card-top">
+            <span class="badge badge-expiring">Coach Workspace</span>
+            <span class="portal-arrow">&rarr;</span>
+          </div>
+          <h3>🏋️‍♂️ Gym Trainer Portal</h3>
+          <p>Manage assigned trainees, update custom workout splits &amp; diet prescriptions, and mark daily gym attendance check-ins.</p>
+        </div>
+
+        <div class="landing-feature-card landing-portal-card" onclick="openLoginScreen('MEMBER')">
+          <div class="portal-card-top">
+            <span class="badge badge-paid">Self-Service</span>
+            <span class="portal-arrow">&rarr;</span>
+          </div>
+          <h3>🏃‍♂️ Gym Member Portal</h3>
+          <p>Track expiry countdown, view complete assigned coach profile &amp; workout plan, and renew plans via PhonePe UPI QR or Cash.</p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ====================================================================
        FULL-SCREEN DEDICATED LOGIN PAGE
        ==================================================================== -->
-  <div id="loginScreen" class="login-screen">
+  <div id="loginScreen" class="login-screen hidden">
     <div class="login-card">
+      <div style="margin-bottom:14px;">
+        <button type="button" class="btn btn-outline btn-sm" onclick="returnToLandingPage()">
+          &larr; Back to Home
+        </button>
+      </div>
       <div class="login-brand">
         <div class="brand-icon brand-icon-lg">
           <svg viewBox="0 0 64 64" width="34" height="34" fill="none" xmlns="http://www.w3.org/2000/svg">

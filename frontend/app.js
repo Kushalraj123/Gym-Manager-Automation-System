@@ -833,6 +833,27 @@ function fallbackLocalAuth(role, identifier, pin) {
   return { ok: false, error: 'Unknown role selected.' };
 }
 
+function openLoginScreen(defaultRole = 'OWNER') {
+  const landing = document.getElementById('landingPage');
+  const login = document.getElementById('loginScreen');
+  const app = document.getElementById('appShell');
+  if (landing) landing.classList.add('hidden');
+  if (app) app.classList.add('hidden');
+  if (login) login.classList.remove('hidden');
+  selectLoginRole(defaultRole);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function returnToLandingPage() {
+  const landing = document.getElementById('landingPage');
+  const login = document.getElementById('loginScreen');
+  const app = document.getElementById('appShell');
+  if (login) login.classList.add('hidden');
+  if (app) app.classList.add('hidden');
+  if (landing) landing.classList.remove('hidden');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
 async function performPortalLogin(role, identifier, pin) {
   const errBox = document.getElementById('loginErrorBox');
   if (errBox) errBox.classList.add('hidden');
@@ -870,7 +891,9 @@ async function performPortalLogin(role, identifier, pin) {
   }
 
   currentPortalSession = data.session;
-  // Hide dedicated login page and enter the main application shell
+  // Hide landing & login pages and enter the main application shell
+  const landing = document.getElementById('landingPage');
+  if (landing) landing.classList.add('hidden');
   document.getElementById('loginScreen').classList.add('hidden');
   document.getElementById('appShell').classList.remove('hidden');
 
@@ -882,6 +905,8 @@ function logoutToLoginPage() {
   currentPortalSession = null;
   const dropdown = document.getElementById('userAccountDropdown');
   if (dropdown) dropdown.classList.add('hidden');
+  const landing = document.getElementById('landingPage');
+  if (landing) landing.classList.add('hidden');
   document.getElementById('appShell').classList.add('hidden');
   document.getElementById('loginScreen').classList.remove('hidden');
   document.getElementById('loginErrorBox').classList.add('hidden');
